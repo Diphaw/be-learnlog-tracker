@@ -30,7 +30,11 @@
     "db:migration:list": "mikro-orm migration:list",
     "db:migration:pending": "mikro-orm migration:pending",
     "db:schema:check": "mikro-orm schema:update --dump",
-    "db:seed": "mikro-orm seeder:run"
+    "db:seed": "mikro-orm seeder:run",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:reset": "docker compose down -v && docker compose up -d",
+    "docker:logs": "docker compose logs -f postgres"
   },
   "mikro-orm": {
     "configPaths": [

@@ -69,9 +69,15 @@ src/modules/learn-logs/
    - Gunakan `node:` protocol untuk built-in Node (`node:crypto`, `node:path`).
    - **Jangan** gunakan `import type` untuk class yang di-inject lewat constructor NestJS (`emitDecoratorMetadata` butuh runtime reference).
 
-## 3. Quality Gates & Database Commands
+## 3. Quality Gates, Docker & Database Commands
 
 ```bash
+cp .env.example .env        # Siapkan env lokal
+npm run docker:up           # Jalankan PostgreSQL container (otomatis buat DB learnlog_tracker)
+npm run docker:down         # Hentikan container
+npm run docker:reset        # Reset volume DB dari awal
+npm run docker:logs         # Lihat log PostgreSQL
+
 npm run check               # typecheck + oxlint + prettier check + vitest unit tests
 npm run test:e2e            # E2E HTTP pipeline tests
 npm run db:migration:create # Generate migration dari entity
