@@ -6,6 +6,7 @@ import {
   NotNullConstraintViolationException,
   UniqueConstraintViolationException,
 } from '@mikro-orm/core';
+import { AuthenticationError } from '@nestjs/authentication';
 import {
   Catch,
   HttpException,
@@ -87,17 +88,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     }
 
     const body: ApiErrorResponse = {
-      success: false,
-      error: {
-        code: normalized.code,
-        message: normalized.message,
-        ...(normalized.details !== undefined ? { details: normalized.details } : {}),
-      },
-      meta: {
-        requestId,
-        timestamp: new Date().toISOString(),
-        path: request.originalUrl,
-      },
+      statusCode: normalized.statusCode,
+      code: normalized.code,
+      message: normalized.message,
+      ...(normalized.details !== undefined ? { errors: normalized.details } : {}),
     };
 
     response.status(normalized.statusCode).json(body);
@@ -106,6 +100,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   private normalizeException(exception: unknown): NormalizedError {
     if (exception instanceof HttpException) {
       return this.normalizeHttpException(exception);
+    }
+
+    if (exception instanceof AuthenticationError) {
+      const fallbackCode = STATUS_TO_ERROR_CODE[exception.status] ?? ERROR_CODES.UNAUTHORIZED;
+      return {
+        statusCode: exception.status,
+        code: exception.code ?? fallbackCode,
+        message: exception.message,
+        ...(exception.details !== undefined ? { details: exception.details } : {}),
+      };
     }
 
     if (exception instanceof NotFoundError) {

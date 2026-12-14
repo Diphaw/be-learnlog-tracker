@@ -1,9 +1,3 @@
-export interface ResponseMeta {
-  requestId: string;
-  timestamp: string;
-  pagination?: PaginationMeta;
-}
-
 export interface PaginationMeta {
   page: number;
   limit: number;
@@ -19,9 +13,11 @@ export interface PaginatedResult<T> {
 }
 
 export interface ApiSuccessResponse<T> {
-  success: true;
-  data: T;
-  meta: ResponseMeta;
+  statusCode: number;
+  code: string;
+  message: string;
+  data?: T;
+  meta?: PaginationMeta;
 }
 
 export interface ValidationFieldError {
@@ -30,15 +26,8 @@ export interface ValidationFieldError {
 }
 
 export interface ApiErrorResponse {
-  success: false;
-  error: {
-    code: string;
-    message: string;
-    details?: ValidationFieldError[] | Record<string, unknown>;
-  };
-  meta: {
-    requestId: string;
-    timestamp: string;
-    path: string;
-  };
+  statusCode: number;
+  code: string;
+  message: string;
+  errors?: ValidationFieldError[] | Record<string, unknown>;
 }
