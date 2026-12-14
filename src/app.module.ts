@@ -9,6 +9,7 @@ import { authConfig, type AuthConfig } from './config/auth.config.js';
 import { AppConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { HabitsModule } from './modules/habits/habits.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { NotesModule } from './modules/notes/notes.module.js';
 import { TagsModule } from './modules/tags/tags.module.js';
@@ -40,6 +41,7 @@ import { UsersModule } from './modules/users/users.module.js';
     AuthModule,
     TagsModule,
     NotesModule,
+    HabitsModule,
   ],
   providers: [
     {
