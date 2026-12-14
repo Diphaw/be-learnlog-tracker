@@ -43,7 +43,7 @@ export function createMikroOrmOptions(config: DatabaseConfig): Options {
       tableName: 'mikro_orm_migrations',
       path: path.join(projectRoot, 'dist/database/migrations'),
       pathTs: path.join(projectRoot, 'src/database/migrations'),
-      glob: '!(*.d).{js,ts}',
+      glob: '!(*.d|*.spec).{js,ts}',
       transactional: true,
       allOrNothing: true,
       safe: false,
@@ -55,7 +55,7 @@ export function createMikroOrmOptions(config: DatabaseConfig): Options {
       path: path.join(projectRoot, 'dist/database/seeders'),
       pathTs: path.join(projectRoot, 'src/database/seeders'),
       defaultSeeder: 'DatabaseSeeder',
-      glob: '!(*.d).{js,ts}',
+      glob: '*.seeder.{js,ts}',
       emit: 'ts',
     },
   });

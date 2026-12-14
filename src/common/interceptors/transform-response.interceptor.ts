@@ -5,10 +5,14 @@ import {
   type NestInterceptor,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { Response } from 'express';
 import { Observable, map } from 'rxjs';
+import {
+  RESPONSE_META_KEY,
+  type ResponseMetaConfig,
+} from '../decorators/response-message.decorator.js';
 import { SKIP_RESPONSE_TRANSFORM_KEY } from '../decorators/skip-response-transform.decorator.js';
 import type { ApiSuccessResponse, PaginatedResult } from '../interfaces/api-response.interface.js';
-import type { RequestWithContext } from './request-context.interceptor.js';
 
 function isPaginatedResult(value: unknown): value is PaginatedResult<unknown> {
   if (typeof value !== 'object' || value === null) {
@@ -28,8 +32,8 @@ function isPaginatedResult(value: unknown): value is PaginatedResult<unknown> {
 }
 
 /**
- * Wraps successful HTTP responses into a consistent `{ success, data, meta }` envelope.
- * Automatically lifts `PaginatedResult<T>` metadata into `meta.pagination`.
+ * Wraps successful HTTP responses into `{ statusCode, code, message, data }`.
+ * Paginated results include `meta` with pagination info.
  */
 @Injectable()
 export class TransformResponseInterceptor implements NestInterceptor {
@@ -49,32 +53,34 @@ export class TransformResponseInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const request = context.switchToHttp().getRequest<RequestWithContext>();
-    const requestId = request.requestId ?? 'unknown';
+    const response = context.switchToHttp().getResponse<Response>();
+    const metaConfig = this.reflector.getAllAndOverride<ResponseMetaConfig>(RESPONSE_META_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]) ?? {
+      code: 'SUCCESS',
+      message: 'Success',
+    };
 
     return next.handle().pipe(
       map((payload: unknown): ApiSuccessResponse<unknown> => {
-        const timestamp = new Date().toISOString();
+        const statusCode = response.statusCode;
 
         if (isPaginatedResult(payload)) {
           return {
-            success: true,
+            statusCode,
+            code: metaConfig.code,
+            message: metaConfig.message,
             data: payload.items,
-            meta: {
-              requestId,
-              timestamp,
-              pagination: payload.pagination,
-            },
+            meta: payload.pagination,
           };
         }
 
         return {
-          success: true,
-          data: payload ?? null,
-          meta: {
-            requestId,
-            timestamp,
-          },
+          statusCode,
+          code: metaConfig.code,
+          message: metaConfig.message,
+          ...(payload !== undefined ? { data: payload } : {}),
         };
       }),
     );

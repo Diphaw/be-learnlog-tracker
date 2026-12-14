@@ -15,6 +15,7 @@ export const appConfig = registerAs('app', () => {
     apiPrefix: env.API_PREFIX,
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
+    docsEnabled: env.DOCS_ENABLED ?? env.NODE_ENV !== 'production',
   };
 });
 

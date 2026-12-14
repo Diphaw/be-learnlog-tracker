@@ -3,6 +3,7 @@ import {
   NotFoundError,
   UniqueConstraintViolationException,
 } from '@mikro-orm/core';
+import { RefreshTokenError } from '@nestjs/authentication';
 import { BadRequestException, HttpStatus, type ArgumentsHost } from '@nestjs/common';
 import { ERROR_CODES } from '../constants/error-codes.constant.js';
 import { EntityNotFoundException } from '../exceptions/domain.exception.js';
@@ -35,19 +36,11 @@ describe('GlobalExceptionFilter', () => {
     filter.catch(new EntityNotFoundException('LearnLog', 'abc-123'), host);
 
     expect(status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
-    expect(json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        success: false,
-        error: {
-          code: ERROR_CODES.NOT_FOUND,
-          message: 'LearnLog with identifier "abc-123" was not found',
-        },
-        meta: expect.objectContaining({
-          requestId: 'req-test-123',
-          path: '/api/v1/items',
-        }),
-      }),
-    );
+    expect(json).toHaveBeenCalledWith({
+      statusCode: HttpStatus.NOT_FOUND,
+      code: ERROR_CODES.NOT_FOUND,
+      message: 'LearnLog with identifier "abc-123" was not found',
+    });
   });
 
   it('preserves structured field validation errors', () => {
@@ -63,16 +56,12 @@ describe('GlobalExceptionFilter', () => {
     );
 
     expect(status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-    expect(json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        success: false,
-        error: {
-          code: ERROR_CODES.VALIDATION_ERROR,
-          message: 'Request validation failed',
-          details: [{ field: 'title', message: 'Required' }],
-        },
-      }),
-    );
+    expect(json).toHaveBeenCalledWith({
+      statusCode: HttpStatus.BAD_REQUEST,
+      code: ERROR_CODES.VALIDATION_ERROR,
+      message: 'Request validation failed',
+      errors: [{ field: 'title', message: 'Required' }],
+    });
   });
 
   it('maps MikroORM UniqueConstraintViolationException to 409 CONFLICT', () => {
@@ -83,10 +72,8 @@ describe('GlobalExceptionFilter', () => {
     expect(status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({
-        success: false,
-        error: expect.objectContaining({
-          code: ERROR_CODES.CONFLICT,
-        }),
+        statusCode: HttpStatus.CONFLICT,
+        code: ERROR_CODES.CONFLICT,
       }),
     );
   });
@@ -99,10 +86,8 @@ describe('GlobalExceptionFilter', () => {
     expect(status).toHaveBeenCalledWith(HttpStatus.UNPROCESSABLE_ENTITY);
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({
-        success: false,
-        error: expect.objectContaining({
-          code: ERROR_CODES.UNPROCESSABLE_ENTITY,
-        }),
+        statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+        code: ERROR_CODES.UNPROCESSABLE_ENTITY,
       }),
     );
   });
@@ -115,10 +100,22 @@ describe('GlobalExceptionFilter', () => {
     expect(status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({
-        success: false,
-        error: expect.objectContaining({
-          code: ERROR_CODES.NOT_FOUND,
-        }),
+        statusCode: HttpStatus.NOT_FOUND,
+        code: ERROR_CODES.NOT_FOUND,
+      }),
+    );
+  });
+
+  it('maps @nestjs/authentication RefreshTokenError to 401 UNAUTHORIZED', () => {
+    const { host, status, json } = createMockHost();
+
+    filter.catch(new RefreshTokenError('reused'), host);
+
+    expect(status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: HttpStatus.UNAUTHORIZED,
+        code: expect.any(String),
       }),
     );
   });
@@ -129,14 +126,10 @@ describe('GlobalExceptionFilter', () => {
     filter.catch(new Error('sensitive internal stack message'), host);
 
     expect(status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
-    expect(json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        success: false,
-        error: {
-          code: ERROR_CODES.INTERNAL_SERVER_ERROR,
-          message: 'An unexpected internal error occurred',
-        },
-      }),
-    );
+    expect(json).toHaveBeenCalledWith({
+      statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+      code: ERROR_CODES.INTERNAL_SERVER_ERROR,
+      message: 'An unexpected internal error occurred',
+    });
   });
 });
