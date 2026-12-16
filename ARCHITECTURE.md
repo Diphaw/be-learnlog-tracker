@@ -12,6 +12,7 @@ src/
 ├── config/                       # Typed env validation (Zod) & registerAs configs
 │   ├── env.schema.ts             # Fail-fast env validation saat boot
 │   ├── app.config.ts
+│   ├── auth.config.ts
 │   ├── database.config.ts
 │   └── config.module.ts
 ├── common/                       # Cross-cutting concerns (tanpa business logic spesifik fitur)
@@ -22,6 +23,7 @@ src/
 │   ├── interceptors/             # RequestContextInterceptor, TransformResponseInterceptor
 │   ├── interfaces/               # API response & pagination contracts
 │   ├── middleware/               # RequestIdMiddleware
+│   ├── openapi/                  # OpenAPI 3 + Scalar UI (/docs & /docs/openapi.json)
 │   ├── pipes/                    # Preconfigured StandardSchemaValidationPipe
 │   └── schemas/                  # Shared Zod schemas (pagination, dll.)
 ├── database/                     # Persistence infrastructure
@@ -31,7 +33,13 @@ src/
 │   ├── migrations/               # Generated TypeScript migrations
 │   └── seeders/                  # Root DatabaseSeeder & feature seeders
 └── modules/                      # Feature modules (vertical slices)
-    └── health/                   # GET /api/v1/health & /api/v1/health/ready
+    ├── auth/                     # Register, Login, Rotating Refresh Token, Logout, JWT Guard
+    ├── dashboard/                # Overview stats, today's habits, 365-day contribution heatmap
+    ├── habits/                   # CRUD habits, daily check-in/uncheck, logs, streak engine
+    ├── health/                   # GET /api/v1/health & /api/v1/health/ready (@Public)
+    ├── notes/                    # CRUD Markdown notes, pinning, status, search & tag filters
+    ├── tags/                     # CRUD user tags & auto-create helper
+    └── users/                    # Self-service profile & timezone (/api/v1/users/me*)
 ```
 
 ## 2. Pola Penambahan Modul Fitur Baru
@@ -54,8 +62,8 @@ src/modules/learn-logs/
 
 1. **Controller (Thin Layer)**
    - Tidak boleh ada query database atau business rule langsung di controller.
-   - Gunakan `@Body({ schema })`, `@Query({ schema })`, `@Param('id', { schema })` dengan Zod schema.
-   - Return raw domain DTO/data atau `createPaginatedResult(...)` — envelope `{ success, data, meta }` otomatis dibungkus oleh `TransformResponseInterceptor`.
+   - Gunakan `@Body({ schema })`, `@Query({ schema })`, `@Param('id', { schema })` dengan Zod schema dan `@ResponseMessage(code, message)`.
+   - Return raw domain DTO/data atau `createPaginatedResult(...)` — envelope `{ statusCode, code, message, data }` otomatis dibungkus oleh `TransformResponseInterceptor`.
 2. **Service (Business Logic & Unit of Work)**
    - Inject `EntityManager` dari `@mikro-orm/postgresql` atau repository via `@InjectRepository(Entity)`.
    - Panggil `em.flush()` sekali di akhir mutasi (manfaatkan Unit of Work MikroORM, hindari `flush()` berulang di dalam loop).

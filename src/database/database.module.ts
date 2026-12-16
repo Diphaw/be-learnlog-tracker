@@ -11,11 +11,12 @@ import { createMikroOrmOptions } from './mikro-orm.config.js';
       inject: [databaseConfig.KEY],
       useFactory: (config: DatabaseConfig) => ({
         ...createMikroOrmOptions(config),
+        entities: [],
+        entitiesTs: [],
         autoLoadEntities: true,
         registerRequestContext: true,
       }),
     }),
   ],
-  exports: [MikroOrmModule],
 })
 export class DatabaseModule {}

@@ -1,6 +1,9 @@
 import { MikroORM } from '@mikro-orm/core';
+import { Public } from '@nestjs/authentication';
 import { Controller, Get, HttpStatus, ServiceUnavailableException } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ERROR_CODES } from '../../common/constants/error-codes.constant.js';
+import { ResponseMessage } from '../../common/decorators/response-message.decorator.js';
 
 export interface LivenessResponse {
   status: 'ok';
@@ -14,11 +17,15 @@ export interface ReadinessResponse {
   };
 }
 
+@ApiTags('Health')
+@Public()
 @Controller({ path: 'health', version: '1' })
 export class HealthController {
   constructor(private readonly orm: MikroORM) {}
 
   @Get()
+  @ResponseMessage('HEALTH_OK', 'Service Healthy')
+  @ApiOperation({ summary: 'Check service liveness' })
   checkLiveness(): LivenessResponse {
     return {
       status: 'ok',
@@ -27,6 +34,8 @@ export class HealthController {
   }
 
   @Get('ready')
+  @ResponseMessage('HEALTH_READY', 'Service Ready')
+  @ApiOperation({ summary: 'Check service and database readiness' })
   async checkReadiness(): Promise<ReadinessResponse> {
     const isConnected = await this.orm.isConnected();
 
